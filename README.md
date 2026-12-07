@@ -1,8 +1,80 @@
 # Mi Río
 
-Prototipo familiar de escritorio para registrar agua y aprender medidas. Sin servicios externos, cámara, telemetría ni cuentas en internet.
+Prototipo familiar local para registrar agua y aprender medidas. Interfaz web React animada y alternativa de escritorio Tkinter sobre el mismo dominio Python y SQLite. Sin servicios externos, cámara, telemetría ni cuentas en internet.
 
-## Ejecución
+## Interfaz React en Windows
+
+Requisitos: Python 3.11 o posterior (con Tkinter para las pruebas originales) y Node.js 22.12 o posterior. La instalación inicial descarga dependencias; después, el uso es local y no necesita internet. Abre PowerShell en la raíz del repositorio.
+
+### Preparar el backend una vez
+
+```powershell
+python -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -e ".[web,test]"
+```
+
+### Terminal 1: API de prueba sin guardar datos
+
+```powershell
+.\.venv\Scripts\python.exe -m mi_rio.api --demo
+```
+
+La API escucha únicamente en `127.0.0.1:8765`. `--demo` crea un hogar vacío en memoria: puedes configurar un tutor y perfiles ficticios; al cerrar se borra todo. No toca la base real del escritorio. Para usar la base persistente local, revisa primero [los límites de privacidad](docs/privacidad.md) y omite `--demo`. No cambies el host a `0.0.0.0` ni publiques estos servidores en internet.
+
+### Terminal 2: interfaz
+
+```powershell
+cd frontend
+npm.cmd ci
+npm.cmd run dev
+```
+
+Abre **http://127.0.0.1:5173**. Se incluye `localhost` como origen permitido, pero `127.0.0.1` evita diferencias de resolución IPv6 en Windows. Si un puerto está ocupado, el comando falla en lugar de cambiarlo silenciosamente. Cierra los servidores con Ctrl+C.
+
+Para comprobar el frontend compilado, con la API aún abierta:
+
+```powershell
+cd frontend # solo si todavía estás en la raíz
+npm.cmd run build
+npm.cmd run preview
+```
+
+Abre **http://127.0.0.1:4173**. `preview` sirve para revisar localmente el build, no para desplegar un servicio público.
+
+### Recorrido web
+
+1. Configura el tutor y crea un perfil con apodo y autorización expresa.
+2. En Mi día, toca Mi vaso → Entero; luego Mi botella → La mitad. El resumen muestra **500 ml registrados · medio litro**. Puedes corregir y deshacer entradas de hoy; no hay metas de consumo.
+3. En Mi animal, elige fauna chilena y resuelve el juego. La estrella depende solo del juego. El animal siempre está bien, incluso sin registros.
+4. En Resumen familiar, introduce la frase para ver hoy y seis días anteriores. Cada cambio de permisos, capacidad o registro del tutor vuelve a pedirla. Retirar permiso conserva datos; borrar elimina el perfil y sus registros.
+5. Vista sobria está disponible para todos y se activa inicialmente al elegir un adolescente. Pausar animaciones y la preferencia del sistema de movimiento reducido desactivan los efectos. Los avisos son opcionales, de una sola vez en esta pestaña; 0 cancela. Cerrar o recargar la pestaña los descarta. El navegador puede retrasarlos si está en segundo plano.
+
+El paisaje y la fauna SVG son ilustraciones originales. Las transiciones FadeContent y los efectos ClickSpark se integran desde [React Bits](frontend/src/components/react-bits/README.md), con código y licencia incluidos; no se cargan desde una CDN. Su licencia MIT + Commons Clause permite incorporarlos en esta app, con restricciones para redistribuir los componentes por separado.
+
+## API y frontera local
+
+`src/mi_rio/api.py` es un adaptador: conserva las reglas en `Familia`, las medidas y equivalencias en `medidas.py`, las credenciales en `seguridad.py` y la persistencia en `datos.py`. React no calcula logros, permisos ni totales. Las solicitudes usan JSON con tipos estrictos, campos adicionales prohibidos y límite de 8 KiB.
+
+- CORS solo permite `http://localhost` o `http://127.0.0.1` en puertos 5173 y 4173, sin comodines ni cookies.
+- Además se exige el origen permitido y la cabecera `X-Mi-Rio: local`; se valida `Host` contra localhost/127.0.0.1:8765. Esto impide escrituras simples desde otras páginas y reduce el riesgo de DNS rebinding. No autentica procesos maliciosos del mismo equipo.
+- La frase viaja solo en cuerpos POST locales, no en URLs, cookies ni almacenamiento del navegador. Los errores de validación no repiten entradas ni frases. Las respuestas llevan `Cache-Control: no-store` y no hay logs de acceso, documentación remota, fuentes externas ni exportadores de telemetría.
+- Los datos activos siguen siendo compartidos en el dispositivo. El resumen del tutor se oculta tras dos minutos o al ocultar la pestaña; esto no sustituye el bloqueo del sistema.
+- Un proceso de API y una conexión SQLite, con operaciones de dominio serializadas en su event loop. Es un prototipo doméstico; no usar múltiples workers ni tratarlo como servidor multiusuario.
+
+## Verificación de la versión híbrida
+
+En la raíz, tras instalar los extras:
+
+```powershell
+.\.venv\Scripts\python.exe -m unittest discover -v
+cd frontend
+npm.cmd test
+npm.cmd run build
+```
+
+Se conservan las 27 pruebas anteriores y se agregan pruebas de API (origen, host, JSON, autorización, fracciones, capacidades, juego y aislamiento de la base de prueba). Todas usan SQLite en memoria. Sin extras web, las pruebas de API se omiten explícitamente; las 27 originales siguen disponibles sin dependencias externas. Las pruebas JavaScript verifican avisos, cancelación, reemplazo, permisos y limpieza al cerrar. No usar datos reales para capturas o pruebas.
+
+## Alternativa Tkinter
 
 Usa Python 3.11 o posterior con Tkinter y SQLite. En Windows, abre PowerShell en esta carpeta. No necesitas pip, claves de API ni archivo .env.
 

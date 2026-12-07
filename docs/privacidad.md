@@ -18,4 +18,12 @@ Retirar permiso oculta el perfil y bloquea nuevas operaciones hasta reautorizar.
 
 ## Antes de distribuir
 
+### Interfaz web local
+
+La API escucha únicamente en 127.0.0.1:8765. CORS, el origen obligatorio, Host y una cabecera no simple restringen accesos desde otras páginas; no protegen frente a procesos o usuarios maliciosos con acceso al mismo equipo. Los puertos web 5173 y 4173 son de confianza: no ejecutes otra aplicación no confiable en ellos durante el uso. No hay autenticación individual de perfiles ni cifrado HTTP/TLS. La frase del tutor se vuelve a comprobar en Python para cada operación administrativa y nunca se guarda en localStorage, sessionStorage ni cookies.
+
+El navegador mantiene temporalmente en memoria los datos mostrados. No hay service worker ni caché de respuestas de la API. El resumen privado se cierra a los dos minutos o al ocultar la pestaña. Extensiones del navegador o software del equipo pueden leer la pantalla y los datos; usa un perfil de navegador de confianza. Las animaciones y todos los recursos se sirven localmente, sin CDN ni solicitudes externas en ejecución. La descarga de dependencias de desarrollo requiere internet al instalar.
+
+`--demo` utiliza exclusivamente una base en memoria y no abre la base persistente. Para volver a empezar una prueba basta con reiniciar la API y recargar la pestaña. No conserves la frase ni apodos de una familia real en capturas, logs, pruebas o archivos del repositorio.
+
 Evaluar aislamiento entre perfiles, cifrado con claves del sistema, recuperación del tutor, consentimiento verificable, accesibilidad y pruebas con familias. No hay sincronización. Una futura sincronización deberá ser voluntaria, revocable y cifrada. Las fotos quedan fuera de esta versión. Cualquier incorporación requiere permiso separado, prioridad al procesamiento local y prohibición de publicidad y entrenamiento externo.

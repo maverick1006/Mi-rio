@@ -4,7 +4,9 @@
 
 Un adulto de confianza hace la primera configuración. La frase acredita al tutor local, sin verificar parentesco ni identidad. Cada alta requiere aceptación expresa. Se conserva el estado de autorización. Los perfiles activos son compartidos y cualquier persona que abra la aplicación puede seleccionarlos, ver su historial y editar sus entradas de hoy. La etiqueta Perfil identifica el modo de uso. El tutor debe entrar por Resumen familiar para que sus entradas lleven la etiqueta Tutor.
 
-La frase se verifica en cada operación administrativa. Se guarda una sal aleatoria y una huella PBKDF2-HMAC-SHA256 de 600 000 iteraciones. No hay recuperación, bloqueo por intentos ni cambio de frase en esta versión. El resumen vuelve al inicio tras unos dos minutos si no hay diálogo abierto.
+La frase se verifica en cada operación administrativa. Se guarda una sal aleatoria y una huella PBKDF2-HMAC-SHA256 de 600 000 iteraciones. No hay recuperación, bloqueo por intentos ni cambio de frase en esta versión. El resumen y las pantallas de registro como tutor vuelven al inicio tras unos dos minutos si no hay diálogo abierto. Esto no sustituye el bloqueo del dispositivo.
+
+Los avisos son opcionales, locales y de una sola ejecución. Programar otro reemplaza el pendiente del mismo perfil; 0 lo cancela. No sobreviven al cierre. Un perfil sin permiso no recibe el aviso. No se envía información a servicios externos.
 
 ## Persistencia
 

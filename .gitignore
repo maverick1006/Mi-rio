@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+.env*
+*.sqlite*
+*.db*
+*.log
+*.bak
+.mi-rio/
+dist/
+build/
+*.egg-info/
+node_modules/
+playwright-report/
+test-results/
+.playwright-cli/

@@ -1,0 +1,10 @@
+/* Referencia visual BitePal: menta, naturaleza y formas amplias.
+   Adaptación original Mi Río; colores propios, tipografía local y sin CDN. */
+:root {
+  --rio-cream: #f7f8ef;
+  --rio-paper: #fffefa;
+  --rio-mint: #dff6e5;
+  --rio-card-radius: 32px;
+  --rio-hero-radius: 41px;
+  --rio-card-shadow: 0 2px 16px #0000000a;
+}

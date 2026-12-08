@@ -72,12 +72,13 @@ class Ventana(tk.Tk):
         self.texto("MI RÍO    /    " + titulo, 21)
         menu = self.fila()
         self.boton("Perfiles", self.inicio, menu)
+        if self.f.iniciado():
+            self.boton("Resumen familiar", self.adulto, menu)
         if self.pid:
+            menu = self.fila()
             self.boton("Mi día", self.dia, menu)
             self.boton("Registrar agua", self.registrar, menu)
             self.boton("Mi animal", self.animal, menu)
-        if self.f.iniciado():
-            self.boton("Resumen familiar", self.adulto, menu)
 
     def clave(self):
         return pedir.askstring("Tutor", "Frase secreta del adulto", show="*")
@@ -152,6 +153,8 @@ class Ventana(tk.Tk):
         filas = self.f.dia(self.pid)
         self.texto("¿Cuánta agua he registrado hoy?   " + self.fecha.strftime("%d/%m"))
         self.texto(resumen(sum(r["q"] for r in filas) if filas else None), 23)
+        if not filas:
+            self.texto("No hay agua anotada hoy. Esto no indica si bebiste agua o cuánto bebiste.")
         self.rio(p, bool(filas))
         if filas and filas[0]["id"] == nuevo:
             r = filas[0]
@@ -184,7 +187,7 @@ class Ventana(tk.Tk):
         self.entrar(r["perfil"])
 
     def registrar(self, adulto=False):
-        self.pagina("Registrar agua · " + self.f.perfil(self.pid)["nombre"])
+        self.pagina("Registrar agua · " + self.f.perfil(self.pid)["nombre"], privada=adulto)
         self.opciones(adulto)
         for r in self.f.dia(self.pid):
             self.texto(f"Ya registrado · {r['autor']} · {volumen(r['q'])} · {r['origen']}")
@@ -196,7 +199,9 @@ class Ventana(tk.Tk):
                        lambda r=r: self.fracciones(r, adulto))
 
     def fracciones(self, r, adulto):
-        self.pagina("Registrar agua · " + self.f.perfil(self.pid)["nombre"])
+        self.pagina("Registrar agua · " + self.f.perfil(self.pid)["nombre"], privada=adulto)
+        if adulto:
+            self.texto("Este registro quedará identificado como Tutor.")
         self.texto("2   ¿Qué parte de " + r["nombre"] + " quieres registrar?")
         for parte in PARTES:
             self.boton(parte + "    ·    " + volumen(cantidad(r["ml"], parte)),
@@ -214,6 +219,7 @@ class Ventana(tk.Tk):
 
     def historial(self):
         self.pagina("Últimos 7 días")
+        self.texto("Sin registros significa que no hay agua anotada; no indica cuánto bebiste.")
         self.semana(self.pid)
 
     def recordar(self):
@@ -265,7 +271,8 @@ class Ventana(tk.Tk):
         perfiles = self.f.perfiles(clave)
         self.pid = None
         self.pagina("Resumen familiar", privada=True)
-        self.texto("Hoy y los seis días anteriores · Sin registros significa que nadie anotó agua.")
+        self.texto("Hoy y los seis días anteriores · Sin registros significa que no hay agua "
+                   "anotada; no indica si la persona bebió agua o cuánto bebió.")
         for p in perfiles:
             self.texto(p["nombre"], 19)
             if p["activo"]:

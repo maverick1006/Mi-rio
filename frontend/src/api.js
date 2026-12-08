@@ -1,5 +1,7 @@
+import { localApi } from './local-api.js';
 // No cookies, storage, analytics, external hosts or automatic mutation retries.
 export async function api(path, body) {
+  if (import.meta.env.MODE === 'mobile') return localApi(path, body);
   let response;
   try {
     response = await fetch(`http://127.0.0.1:8765/api${path}`, {

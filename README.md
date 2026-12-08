@@ -126,3 +126,23 @@ ejecuta en Windows. `localhost` en el teléfono no conecta con el PC. No se ha
 expuesto la API en la red ni probado Safari/VoiceOver en un iPhone físico.
 
 Repositorio: [maverick1006/Mi-rio](https://github.com/maverick1006/Mi-rio). Todavía no se ha elegido una licencia. Revisa los archivos preparados con `git diff --cached --stat` antes de subirlos. El `.gitignore` excluye bases, archivos de entorno y datos familiares locales; revisa también que no se incluyan capturas ni exportaciones con información real.
+## Aplicación móvil con Capacitor
+
+Desde frontend/ ejecuta npm ci y npm run sync:mobile. Esta variante empaqueta el dominio Python, SQLite, las ilustraciones y el intérprete WebAssembly. La preparación inicial descarga tres módulos de Pyodide y comprueba su SHA-256. El uso cotidiano funciona en el dispositivo con la API del PC apagada.
+
+Para probar el build en un navegador del mismo equipo, ejecuta desde frontend/:
+
+    npm run build:mobile
+    python -m http.server 4180 --bind 127.0.0.1 --directory dist
+
+Abre http://127.0.0.1:4180. Para Safari en iPhone sirve únicamente dist/ en un origen HTTPS de prueba que controles, con un certificado de confianza para el teléfono. Cada origen conserva su propia familia. Para la prueba sin servidor web usa la aplicación Capacitor instalada.
+
+- Android: tras sync:mobile, ejecuta npx cap open android y selecciona un dispositivo o emulador en Android Studio.
+- iOS: en macOS con Xcode y CocoaPods, ejecuta npm ci, npm run sync:mobile y npx cap open ios. Selecciona equipo de firma y dispositivo en Xcode.
+- En ambos, crea un apodo ficticio autorizado, registra vaso entero y media botella, vuelve a abrir la aplicación y verifica los 500 ml. Deshaz ambos y comprueba «Sin registros». Revisa también las cuatro vistas en vertical y horizontal, teclado, texto grande y área inferior de Safari.
+
+El worker ejecuta Familia con el esquema SQLite del escritorio. Cada escritura confirma la imagen de la base en una transacción IndexedDB. Las escrituras concurrentes detectadas se rechazan para evitar perder cambios. Borrar el almacenamiento de la app elimina esta familia. La base local carece de cifrado propio.
+
+En el resumen protegido se puede compartir una copia cifrada de siete días por archivo, usando la misma frase de tutor en ambos dispositivos. La persona elige el destino. La copia recibida es de consulta y se reemplaza en memoria al volver a leerla. No mezcla entradas entre hogares ni duplica registros. El autor y editor de cada entrada se conservan en la base de origen. No hay sincronización automática.
+
+Antes de distribuir quedan instalación en hardware real, VoiceOver, pruebas del selector/entrega de archivos en ambos sistemas, firma, iconos de publicación, revisión de privacidad, copias del sistema y fichas de tienda. La preparación de los proyectos nativos en Windows no genera un IPA firmado.

@@ -7,7 +7,7 @@ from unittest.mock import patch
 WEB = all(importlib.util.find_spec(name) for name in ("fastapi", "httpx"))
 if WEB:
     from fastapi.testclient import TestClient
-    from mi_rio.api import crear_app, ORIGENES
+    from mi_rio.api import crear_app, FronteraLocal, ORIGENES
 
 
 @unittest.skipUnless(WEB, "Instala .[web,test] para probar la API")
@@ -48,11 +48,39 @@ class Api(unittest.TestCase):
             self.assertEqual(response.headers['cache-control'], 'no-store')
 
     def test_cors_preflight(self):
-        for origin, status in (("http://localhost:5173", 200), ("https://externo.test", 400)):
+        for origin, status in (("http://localhost:5173", 200), ("https://externo.test", 403)):
             response = self.client.options('/api/perfiles', headers={"Origin": origin,
                 "Access-Control-Request-Method": "POST",
                 "Access-Control-Request-Headers": "content-type,x-mi-rio"})
             self.assertEqual(response.status_code, status)
+
+    def test_preflight_valida_host_antes_de_cors(self):
+        response = self.client.options('/api/perfiles', headers={"Host": "externo.test:8765",
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "content-type,x-mi-rio"})
+        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.headers['cache-control'], 'no-store')
+
+    def test_rechazos_tempranos_no_cachean_y_son_legibles_desde_origen_permitido(self):
+        response = self.client.post('/api/tutor/iniciar', content='no es JSON',
+            headers={"Content-Type": "text/plain"})
+        self.assertEqual(response.status_code, 415)
+        self.assertEqual(response.headers['cache-control'], 'no-store')
+        self.assertEqual(response.headers['x-content-type-options'], 'nosniff')
+        self.assertEqual(response.headers['access-control-allow-origin'], 'http://127.0.0.1:5173')
+        response = self.client.get('/api/estado', headers={"Origin": "https://externo.test"})
+        self.assertEqual(response.status_code, 403)
+        self.assertNotIn('access-control-allow-origin', response.headers)
+
+    def test_cabeceras_ambiguas_se_rechazan(self):
+        for name, values in (("Origin", ("http://127.0.0.1:5173", "https://externo.test")),
+                             ("Host", ("127.0.0.1:8765", "externo.test:8765")),
+                             ("X-Mi-Rio", ("local", "otro"))):
+            for first, second in (values, values[::-1]):
+                with self.subTest(name=name, first=first):
+                    response = self.client.get('/api/estado', headers=[(name, first), (name, second)])
+                    self.assertEqual(response.status_code, 400)
+                    self.assertNotIn('access-control-allow-origin', response.headers)
 
     def test_cuerpos_y_secretos(self):
         self.assertEqual(self.client.post('/api/tutor/iniciar', content='x' * 8193,
@@ -140,3 +168,61 @@ class Api(unittest.TestCase):
         with TestClient(crear_app(memoria=True), base_url='http://127.0.0.1:8765',
                         headers={"Origin": "http://127.0.0.1:5173", "X-Mi-Rio": "local"}) as other:
             self.assertFalse(other.get('/api/estado').json()['iniciado'])
+
+
+@unittest.skipUnless(WEB, "Instala .[web,test] para probar la API")
+class LimitesDeCuerpo(unittest.IsolatedAsyncioTestCase):
+    async def ejecutar(self, bloques, longitud=None):
+        enviados = []
+        consumidos = []
+        recibidos_por_app = []
+        headers = [(b"host", b"127.0.0.1:8765"), (b"origin", b"http://127.0.0.1:5173"),
+                   (b"x-mi-rio", b"local"), (b"content-type", b"application/json")]
+        if longitud is not None:
+            headers.append((b"content-length", longitud))
+        scope = {"type": "http", "method": "POST", "query_string": b"", "headers": headers}
+
+        async def receive():
+            i = len(consumidos)
+            if i >= len(bloques):
+                raise AssertionError("No debe leer más bloques de los necesarios")
+            consumidos.append(i)
+            return {"type": "http.request", "body": bloques[i], "more_body": i + 1 < len(bloques)}
+
+        async def app(scope, receive, send):
+            recibidos_por_app.append(await receive())
+            await send({"type": "http.response.start", "status": 200, "headers": []})
+            await send({"type": "http.response.body", "body": b"{}"})
+
+        async def send(message):
+            enviados.append(message)
+
+        await FronteraLocal(app)(scope, receive, send)
+        return enviados, consumidos, recibidos_por_app
+
+    async def test_rechaza_longitud_excesiva_sin_leer_el_cuerpo(self):
+        enviados, consumidos, recibidos = await self.ejecutar([], b"8193")
+        self.assertEqual(enviados[0]["status"], 413)
+        self.assertEqual(consumidos, [])
+        self.assertEqual(recibidos, [])
+
+    async def test_limita_stream_sin_confiar_en_content_length(self):
+        for longitud in (None, b"1"):
+            enviados, consumidos, recibidos = await self.ejecutar([b"a" * 4000, b"b" * 4193, b"x"], longitud)
+            self.assertEqual(enviados[0]["status"], 413)
+            self.assertEqual(consumidos, [0, 1])
+            self.assertEqual(recibidos, [])
+
+    async def test_limite_exacto_entrega_todos_los_bloques_una_vez(self):
+        enviados, consumidos, recibidos = await self.ejecutar([b"a" * 4096, b"b" * 4096])
+        self.assertEqual(enviados[0]["status"], 200)
+        self.assertEqual(consumidos, [0, 1])
+        self.assertEqual(recibidos, [{"type": "http.request", "body": b"a" * 4096 + b"b" * 4096,
+                                    "more_body": False}])
+
+    async def test_longitud_malformada_se_rechaza_sin_leer(self):
+        for longitud in (b"-1", b"no", b"1, 2"):
+            enviados, consumidos, recibidos = await self.ejecutar([], longitud)
+            self.assertEqual(enviados[0]["status"], 400)
+            self.assertEqual(consumidos, [])
+            self.assertEqual(recibidos, [])

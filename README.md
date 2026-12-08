@@ -89,7 +89,7 @@ En Linux puede hacer falta instalar el paquete de Tkinter del sistema. Comprueba
 1. Como adulto, configura una frase secreta y guárdala. Crea un perfil y autoriza expresamente su uso compartido.
 2. En Mi día, toca Mi vaso y Entero. Luego toca Mi botella y La mitad. Verás 500 ml registrados y la equivalencia de medio litro.
 3. Corrige o deshaz una entrada de hoy. Al quitar la última aparece «Sin registros». Eso no dice cuánto bebió la persona.
-4. En Mi animal, elige un acompañante y juega por una estrella. El río muestra ondas cuando hay registros. El logro depende solo del juego.
+4. En Mi animal, elige un acompañante y juega por una estrella. En React, las ondas ambientales no dependen de los registros. El logro depende solo del juego.
 5. En Resumen familiar, revisa hoy y los seis días anteriores. Puedes registrar como tutor, ajustar capacidades por nombre, suspender permisos o borrar perfiles.
 
 Los adolescentes tienen una vista sin dibujo y un aviso opcional de una sola vez mientras la app permanece abierta. Cero cancela el aviso. Programar otro reemplaza el anterior para ese perfil; no se conserva al cerrar la app.
@@ -115,5 +115,14 @@ La raíz contiene `iniciar.py`, `pyproject.toml`, `src/mi_rio/`, `tests/` y `doc
 Se conserva el punto de entrada `mi-rio = "mi_rio.__main__:main"` para instalaciones del paquete; ejecutar `iniciar.py` no requiere instalarlo. Tkinter y SQLite son componentes de Python; setuptools solo se utiliza para construir el paquete.
 
 ## Publicación
+
+La [revisión con REA y la referencia visual](docs/revision-rea.md) documenta los
+hallazgos, tokens adoptados, 44 pruebas Python, 7 pruebas frontend, build y
+recorrido de navegador reproducible. La API sigue escuchando exclusivamente
+en `127.0.0.1`; no hay conexiones externas durante el uso de la aplicación.
+
+**iPhone:** el diseño se comprueba a tamaños móviles, pero esta entrega se
+ejecuta en Windows. `localhost` en el teléfono no conecta con el PC. No se ha
+expuesto la API en la red ni probado Safari/VoiceOver en un iPhone físico.
 
 Repositorio: [maverick1006/Mi-rio](https://github.com/maverick1006/Mi-rio). Todavía no se ha elegido una licencia. Revisa los archivos preparados con `git diff --cached --stat` antes de subirlos. El `.gitignore` excluye bases, archivos de entorno y datos familiares locales; revisa también que no se incluyan capturas ni exportaciones con información real.

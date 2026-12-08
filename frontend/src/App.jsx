@@ -18,7 +18,7 @@ function Dialog({ config, busy, error, onClose, onSubmit }) {
     el.showModal();
     return () => { el.close(); };
   }, []);
-  return <dialog ref={ref} className="form-dialog" onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
+  return <dialog ref={ref} className="form-dialog" aria-labelledby="dialog-title" onCancel={event => { event.preventDefault(); if (!busy) onClose(); }}>
     <form onSubmit={async event => {
       event.preventDefault();
       const form = event.currentTarget;
@@ -28,7 +28,7 @@ function Dialog({ config, busy, error, onClose, onSubmit }) {
       await onSubmit(values);
     }}>
       <span className="eyebrow">UN MOMENTO EN FAMILIA</span>
-      <h2>{config.title}</h2>
+      <h2 id="dialog-title">{config.title}</h2>
       <p className="muted">{config.description || 'La frase se comprueba en este equipo para esta acción.'}</p>
       {config.fields.map(field => <label className={field.type === 'checkbox' ? 'check-field' : 'field'} key={field.name}>
         {field.type !== 'checkbox' && <span>{field.label}</span>}
@@ -75,6 +75,7 @@ export default function App() {
   const [won, setWon] = useState(false);
   const busyRef = useRef(false);
   const generation = useRef(0);
+  const privateGeneration = useRef(0);
   const reminders = useRef(null);
   const animate = !sober && !paused && !reduced;
   const profile = data?.perfil;
@@ -111,13 +112,18 @@ export default function App() {
 
   // No dejar resúmenes del tutor visibles al cambiar de pestaña o tras 2 minutos.
   useEffect(() => {
-    if (!family && !tutorMode) return;
-    const lock = () => { setFamily(null); setTutorMode(false); setVessel(null); setDialog(null); setView('day'); };
-    const timer = setTimeout(lock, 120000);
+    const lock = () => { ++privateGeneration.current; setFamily(null); setTutorMode(false); setVessel(null); setDialog(null); setView('day'); };
+    const timer = family || tutorMode ? setTimeout(lock, 120000) : null;
     const hide = () => { if (document.hidden) lock(); };
     document.addEventListener('visibilitychange', hide);
     return () => { clearTimeout(timer); document.removeEventListener('visibilitychange', hide); };
   }, [family, tutorMode]);
+
+  // Una respuesta tardía nunca vuelve a abrir un resumen que se ha bloqueado.
+  async function refreshFamily(values, current = privateGeneration.current) {
+    const result = await api('/tutor/resumen', values);
+    if (current === privateGeneration.current && !document.hidden) setFamily(result.perfiles);
+  }
 
   async function act(work) {
     if (busyRef.current) return false;
@@ -131,11 +137,15 @@ export default function App() {
 
   function open(config) { setError(''); setDialog(config); }
   function selectProfile(id) {
+    ++privateGeneration.current;
     setPid(id); setData(null); setView('day'); setVessel(null); setFamily(null); setTutorMode(false); setWon(false); setNotice('');
     setSober(home?.perfiles.find(p => p.id === id)?.tipo === 'Adolescente');
   }
   function navigate(next) {
+    ++privateGeneration.current;
     setView(next); setVessel(null); setFamily(null); setTutorMode(false); setWon(false); setError('');
+    document.getElementById('contenido')?.focus({ preventScroll: true });
+    window.scrollTo({ top: 0, behavior: 'instant' });
   }
   function createProfile() {
     open({ title: 'Un nuevo compañero de río', confirm: 'Crear perfil', fields: [secret,
@@ -160,7 +170,7 @@ export default function App() {
   }
   function unlockFamily() {
     open({ title: 'Entrar al resumen familiar', fields: [secret], confirm: 'Ver resumen',
-      submit: async values => setFamily((await api('/tutor/resumen', values)).perfiles) });
+      submit: refreshFamily });
   }
   async function save(part, clave) {
     const next = await api(`/perfiles/${pid}/registros`, { recipiente: vessel.id, parte: part,
@@ -186,9 +196,10 @@ export default function App() {
     open({ title: `${action} · ${p.nombre}`, danger: action === 'Borrar', confirm: action, fields: [secret],
       description: action === 'Borrar' ? 'Se eliminarán definitivamente el perfil, los recipientes y sus registros.' : action === 'Autorizar' ? 'El perfil volverá a estar disponible para todos en este dispositivo.' : 'El perfil se ocultará y sus datos se conservarán hasta reautorizar o borrar.',
       submit: async values => {
+        const current = privateGeneration.current;
         await api(`/perfiles/${p.id}/permiso`, { ...values, accion: action });
         reminders.current.set(p.id, 0); setHome(await api('/estado'));
-        setFamily((await api('/tutor/resumen', values)).perfiles);
+        await refreshFamily(values, current);
         if (pid === p.id && action !== 'Autorizar') { setPid(null); setData(null); }
       } });
   }
@@ -198,9 +209,10 @@ export default function App() {
       { name: 'ml', label: 'Capacidad en ml', type: 'number', min: 1, max: 3000 }],
       description: 'Por ejemplo, Mi vaso. Los registros anteriores no cambian.',
       submit: async values => {
+        const current = privateGeneration.current;
         const next = await api(`/perfiles/${p.id}/recipientes`, { ...values, ml: Number(values.ml) });
         if (pid === p.id) setData(next);
-        setFamily((await api('/tutor/resumen', { clave: values.clave })).perfiles);
+        await refreshFamily({ clave: values.clave }, current);
       } });
   }
   function remind() {
@@ -232,7 +244,7 @@ export default function App() {
       <div className="notice" role="status" aria-live="polite">{notice}</div>
       <main id="contenido" tabIndex="-1" aria-busy={busy}>
         {!home ? <section className="card loading"><Icon name="river" size={40}/><h1>Preparando tu rincón del río…</h1><p>Conectando con Mi Río en este equipo.</p></section> :
-          <FadeContent key={`${view}-${pid}-${sober}-${animate}`} trigger="mount" duration={animate ? .35 : .01} initialOpacity={animate ? 0 : 1}>
+          <FadeContent key={`${view}-${pid}`} trigger="mount" duration={animate ? .25 : .01} initialOpacity={animate ? 0 : 1}>
             {view === 'family' ? <>
               <div className="page-heading"><span className="eyebrow">UN ESPACIO PARA ACOMPAÑAR</span><h1>Resumen familiar</h1><p>Hoy y los seis días anteriores. Sin metas ni comparaciones.</p></div>
               {!home.iniciado ? <section className="card gate"><Icon name="family" size={40}/><h2>Empecemos con un adulto</h2><p>Configura la frase secreta del tutor para crear los perfiles.</p><button className="primary" onClick={setup}>Configurar tutor</button></section> : !family ? <section className="card gate"><span className="gate-icon"><Icon name="family" size={32}/></span><h2>Un momento en familia</h2><p>La frase del tutor protege los permisos, las capacidades y este resumen.</p><button className="primary" onClick={unlockFamily}>Entrar con frase secreta</button></section> : <>

@@ -47,8 +47,8 @@ export function AnimalArt({ animal = 'Chungungo' }) {
     <ellipse cx="150" cy="133" rx="76" ry="65" fill={fur}/>
     <path d="M91 137q10-28 34-13 25 17 50 0 24-15 34 13 4 47-59 49-63-2-59-49Z" fill="#f3ddbb"/>
     {monito && <><ellipse cx="118" cy="126" rx="18" ry="21" fill="#50473f"/><ellipse cx="182" cy="126" rx="18" ry="21" fill="#50473f"/></>}
-    <ellipse cx="118" cy="126" rx="6" ry="8" fill="#332e2c"/><ellipse cx="182" cy="126" rx="6" ry="8" fill="#332e2c"/>
-    <circle cx="120" cy="123" r="2" fill="white"/><circle cx="184" cy="123" r="2" fill="white"/>
+    <ellipse cx="118" cy="126" rx="9" ry="12" fill="#332e2c"/><ellipse cx="182" cy="126" rx="9" ry="12" fill="#332e2c"/>
+    <circle cx="120" cy="123" r="3" fill="white"/><circle cx="184" cy="123" r="3" fill="white"/>
     <ellipse cx="102" cy="146" rx="10" ry="5" fill="#e1a38b" opacity=".7"/><ellipse cx="198" cy="146" rx="10" ry="5" fill="#e1a38b" opacity=".7"/>
     <path d="M141 143q9-6 18 0-1 10-9 11-8-1-9-11" fill="#483a32"/>
     <path d="M150 154v5m-12-1q12 15 24 0" fill="none" stroke="#6b5142" strokeWidth="3" strokeLinecap="round"/>
@@ -62,17 +62,17 @@ export function AnimalArt({ animal = 'Chungungo' }) {
 export default function Scene({ animal, small = false }) {
   return <div className={`scene ${small ? 'scene-small' : ''}`}>
     <svg viewBox="0 0 900 470" preserveAspectRatio="xMidYMax slice" className="landscape" aria-hidden="true">
-      <rect width="900" height="470" fill="#e8f0df"/>
-      <circle cx="705" cy="90" r="46" fill="#f5e4b3"/>
-      <path d="M0 190Q150 20 320 180T640 150T930 160V470H0" fill="#c9dcbf"/>
-      <path d="M0 235Q180 95 350 225T660 210T920 235V470H0" fill="#b3cfae"/>
-      <path d="M0 320Q150 233 330 300T640 275T900 310V470H0" fill="#d0dec1"/>
-      <path d="M0 358Q195 283 390 340T900 319V470H0Z" fill="#9fcfc5"/>
-      <path d="M0 419Q180 354 381 401T900 385V470H0Z" fill="#88beb6"/>
-      <g fill="#82aa8e"><path d="m75 300 39-129 42 129Zm-55 25 34-96 33 96Zm716-35 40-142 48 142Zm65 21 37-107 35 107Z"/></g>
-      <g fill="#a3bf9a"><ellipse cx="56" cy="344" rx="94" ry="40"/><ellipse cx="857" cy="339" rx="103" ry="45"/></g>
+      <rect width="900" height="470" fill="#dff6e5"/>
+      <circle cx="705" cy="90" r="46" fill="#ffdf7f"/>
+      <path d="M0 190Q150 20 320 180T640 150T930 160V470H0" fill="#b5dfb4"/>
+      <path d="M0 235Q180 95 350 225T660 210T920 235V470H0" fill="#8fc897"/>
+      <path d="M0 320Q150 233 330 300T640 275T900 310V470H0" fill="#c2e6a9"/>
+      <path d="M0 358Q195 283 390 340T900 319V470H0Z" fill="#94d9cf"/>
+      <path d="M0 419Q180 354 381 401T900 385V470H0Z" fill="#65bdb5"/>
+      <g fill="#397e61"><path d="m75 300 39-129 42 129Zm-55 25 34-96 33 96Zm716-35 40-142 48 142Zm65 21 37-107 35 107Z"/></g>
+      <g fill="#6fa877"><ellipse cx="56" cy="344" rx="94" ry="40"/><ellipse cx="857" cy="339" rx="103" ry="45"/></g>
       <g stroke="#62907a" strokeWidth="4" fill="none" strokeLinecap="round"><path d="m97 391 1-53m0 30-16-15m17 2 13-15M815 385v-49m0 26 16-13m-16-2-11-9"/></g>
-      <g fill="#f3e6b5"><circle cx="76" cy="381" r="5"/><circle cx="128" cy="368" r="4"/><circle cx="789" cy="375" r="5"/></g>
+      <g fill="#ffdf7f"><circle cx="76" cy="381" r="5"/><circle cx="128" cy="368" r="4"/><circle cx="789" cy="375" r="5"/></g>
       <g className="river-waves" stroke="#dceee3" strokeWidth="3" fill="none" strokeLinecap="round" opacity=".75"><path d="M130 420q24 9 48 0m465-26q24 9 48 0M293 450q30 8 60 0m371-5q23 7 46 0"/></g>
       <g fill="#fffdf3" opacity=".65"><ellipse cx="210" cy="83" rx="47" ry="10"/><ellipse cx="185" cy="78" rx="23" ry="13"/><ellipse cx="498" cy="120" rx="35" ry="8"/></g>
     </svg>

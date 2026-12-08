@@ -76,29 +76,57 @@ class FronteraLocal:
         if scope["type"] != "http":
             return await self.app(scope, receive, send)
         headers = dict(scope["headers"])
+        origen = headers.get(b"origin", b"").decode("latin-1")
+
+        async def sin_cache(message):
+            if message["type"] == "http.response.start":
+                message["headers"] += [(b"cache-control", b"no-store"),
+                                       (b"x-content-type-options", b"nosniff")]
+                # La frontera también puede rechazar antes de llegar a CORS.
+                # El frontend permitido debe poder leer esos errores genéricos.
+                if (origen in ORIGENES
+                        and not any(k == b"access-control-allow-origin" for k, _ in message["headers"])):
+                    message["headers"] += [(b"access-control-allow-origin", origen.encode("ascii")),
+                                           (b"vary", b"Origin")]
+            await send(message)
 
         async def rechazar(codigo, mensaje):
-            await JSONResponse({"detail": mensaje}, status_code=codigo)(scope, receive, send)
+            await JSONResponse({"detail": mensaje}, status_code=codigo)(scope, receive, sin_cache)
+
+        # Evitar que CORS y la frontera interpreten valores distintos del mismo
+        # campo: dict tomaría el último, otros lectores pueden tomar el primero.
+        for nombre in (b"host", b"origin", b"x-mi-rio", b"content-type", b"content-length"):
+            if sum(k == nombre for k, _ in scope["headers"]) > 1:
+                origen = ""
+                return await rechazar(400, "Cabecera duplicada no permitida.")
 
         if headers.get(b"host", b"").decode("latin-1") not in HOSTS:
             return await rechazar(403, "Host local no permitido.")
-        if headers.get(b"origin", b"").decode("latin-1") not in ORIGENES:
+        if origen not in ORIGENES:
             return await rechazar(403, "Origen local no permitido.")
-        if headers.get(b"x-mi-rio") != b"local":
+        preflight = scope["method"] == "OPTIONS" and b"access-control-request-method" in headers
+        if not preflight and headers.get(b"x-mi-rio") != b"local":
             return await rechazar(403, "Falta la cabecera local.")
         if scope["query_string"]:
             return await rechazar(400, "No envíes datos en la URL.")
         if scope["method"] == "POST":
             if headers.get(b"content-type", b"").split(b";")[0] != b"application/json":
                 return await rechazar(415, "Se requiere JSON.")
+            longitud = headers.get(b"content-length")
+            if longitud is not None:
+                if not longitud.isdigit():
+                    return await rechazar(400, "Longitud de solicitud no válida.")
+                if len(longitud) > 10 or int(longitud) > 8192:
+                    return await rechazar(413, "Solicitud demasiado grande.")
             body = bytearray()
             while True:
                 message = await receive()
                 if message["type"] == "http.disconnect":
                     return
-                body.extend(message.get("body", b""))
-                if len(body) > 8192:
+                bloque = message.get("body", b"")
+                if len(body) + len(bloque) > 8192:
                     return await rechazar(413, "Solicitud demasiado grande.")
+                body.extend(bloque)
                 if not message.get("more_body", False):
                     break
             delivered = False
@@ -114,12 +142,6 @@ class FronteraLocal:
         else:
             receiver = receive
 
-        async def sin_cache(message):
-            if message["type"] == "http.response.start":
-                message["headers"] += [(b"cache-control", b"no-store"),
-                                       (b"x-content-type-options", b"nosniff")]
-            await send(message)
-
         await self.app(scope, receiver, sin_cache)
 
 
@@ -134,11 +156,13 @@ def crear_app(*, memoria=False, hoy=date.today):
             db.close()
 
     app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
-    app.add_middleware(FronteraLocal)
     app.add_middleware(CORSMiddleware, allow_origins=ORIGENES,
                        allow_methods=["GET", "POST"],
                        allow_headers=["Content-Type", "X-Mi-Rio"],
                        allow_credentials=False)
+    # Starlette ejecuta primero el último middleware añadido. También validar
+    # Host y Origin de OPTIONS, antes de que CORS responda al preflight.
+    app.add_middleware(FronteraLocal)
 
     @app.exception_handler(Error)
     async def dominio_error(request, error):

@@ -43,3 +43,23 @@ test('cerrar cancela todos los perfiles y entradas inválidas se rechazan', () =
   reminders.clear();
   assert.equal(queue.size, 0);
 });
+
+for (const action of ['cancelar', 'cerrar', 'reemplazar']) {
+  test(`${action} durante la consulta de permiso impide el aviso pendiente`, async () => {
+    let resolve;
+    const { reminders, queue, count } = fixture(() => new Promise(done => { resolve = done; }));
+    reminders.set(1, 1);
+    const running = queue.get(1).fn();
+    if (action === 'cerrar') reminders.clear();
+    else reminders.set(1, action === 'cancelar' ? 0 : 2);
+    resolve(true);
+    await running;
+    assert.equal(count(), 0);
+    if (action === 'reemplazar') {
+      const replacement = queue.get(2).fn();
+      resolve(true);
+      await replacement;
+      assert.equal(count(), 1);
+    }
+  });
+}

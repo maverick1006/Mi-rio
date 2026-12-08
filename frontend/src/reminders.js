@@ -4,13 +4,20 @@ export function createReminders({ schedule = setTimeout, cancel = clearTimeout, 
   return {
     set(pid, minutes) {
       if (!Number.isInteger(minutes) || minutes < 0 || minutes > 720) throw new Error('Usa entre 0 y 720 minutos.');
-      if (pending.has(pid)) cancel(pending.get(pid));
+      if (pending.has(pid)) cancel(pending.get(pid).timer);
       pending.delete(pid);
-      if (minutes) pending.set(pid, schedule(async () => {
-        pending.delete(pid);
-        try { if (await allowed(pid)) notify(); } catch { /* Sin permiso verificado, no avisar. */ }
-      }, minutes * 60000));
+      if (minutes) {
+        const entry = {};
+        pending.set(pid, entry);
+        entry.timer = schedule(async () => {
+          try {
+            const permitted = await allowed(pid);
+            if (pending.get(pid) === entry && permitted) notify();
+          } catch { /* Sin permiso verificado, no avisar. */ }
+          finally { if (pending.get(pid) === entry) pending.delete(pid); }
+        }, minutes * 60000);
+      }
     },
-    clear() { for (const timer of pending.values()) cancel(timer); pending.clear(); },
+    clear() { for (const entry of pending.values()) cancel(entry.timer); pending.clear(); },
   };
 }

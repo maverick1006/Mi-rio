@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "mi-rio"
+version = "0.1.0"
+description = "Registro familiar y local de agua"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+web = ["fastapi==0.165.2", "uvicorn==0.55.0"]
+test = ["httpx==0.29.0"]
+
+[project.scripts]
+mi-rio-api = "mi_rio.api:main"
+
+[project.gui-scripts]
+mi-rio = "mi_rio.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
